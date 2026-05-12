@@ -1,397 +1,508 @@
-/* ── State ── */
-const state = {
-  step: 1,
-  business: null,
-  platform: null,
-  output: null,
-};
+/* ════════════════════════════════════════
+   Website Creator — Frontend Logic
+   ════════════════════════════════════════ */
 
-/* ── DOM helpers ── */
-const $ = (sel) => document.querySelector(sel);
-const $$ = (sel) => document.querySelectorAll(sel);
+const EXAMPLES = [
+  "My business is called 'Brew & Co', a specialty coffee shop in Manchester. We serve single-origin espresso drinks, handmade pastries, and offer a quiet work-from-café membership. Our vibe is warm, independent, and community-focused.",
+  "My business is called 'Lumière', a luxury hair salon in London's Notting Hill. We specialise in balayage, colour correction, and precision cuts. Our target clients are women aged 25–45 who value quality over price.",
+  "I run an online clothing brand called 'Sonder Studio'. We sell minimalist, sustainable everyday wear for women — basics done beautifully. Our collections include tops, trousers, knitwear, and outerwear in neutral palettes.",
+  "My gym is called 'APEX', a boutique fitness studio in Birmingham. We offer CrossFit classes, personal training, and nutrition coaching. We're focused on serious athletes who want results, not just a casual gym experience.",
+  "I'm a solicitor running my own practice called 'Anwar Legal'. I specialise in employment law and personal injury claims. My clients are individuals, not businesses. I offer free initial consultations.",
+];
 
-function showStep(n) {
-  state.step = n;
-  $$('.section').forEach((s) => s.classList.remove('active'));
-  $(`#step${n}`).classList.add('active');
-  updateStepIndicator(n);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function updateStepIndicator(active) {
-  $$('.step').forEach((el) => {
-    const num = parseInt(el.dataset.step);
-    el.classList.remove('active', 'done');
-    if (num === active) el.classList.add('active');
-    if (num < active) el.classList.add('done');
-  });
-  $$('.step-line').forEach((el) => {
-    const num = parseInt(el.dataset.after);
-    el.classList.toggle('done', num < active);
-  });
-}
-
-/* ── Step 1: Search ── */
-function initSearch() {
-  const form = $('#searchForm');
-  const input = $('#queryInput');
-  const searchBtn = $('#searchBtn');
-  const manualToggle = $('#manualToggle');
-  const manualFields = $('#manualFields');
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const query = input.value.trim();
-    if (!query) return;
-
-    const useManual = !manualFields.classList.contains('hidden');
-    if (useManual) {
-      collectManualData();
-      return;
-    }
-
-    setLoading(searchBtn, true, 'Searching…');
-    clearAlert('searchAlert');
-
-    try {
-      const res = await fetch('/api/search', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query }),
-      });
-      const data = await res.json();
-
-      if (data.error === 'NO_API_KEY') {
-        showAlert('searchAlert', 'warning',
-          '⚠️ No Google Places API key found. <button class="toggle-link" onclick="showManualEntry()">Enter business details manually →</button>');
-      } else if (data.error === 'NOT_FOUND') {
-        showAlert('searchAlert', 'warning',
-          '⚠️ Business not found. Try a different search, or <button class="toggle-link" onclick="showManualEntry()">enter details manually →</button>');
-      } else if (data.error) {
-        showAlert('searchAlert', 'error', `Error: ${data.error}`);
-      } else {
-        state.business = data.business;
-        renderPreview();
-        showStep(2);
-      }
-    } catch (err) {
-      showAlert('searchAlert', 'error', 'Network error. Please try again.');
-    } finally {
-      setLoading(searchBtn, false, '<span>🔍</span> Search');
-    }
-  });
-
-  manualToggle.addEventListener('click', showManualEntry);
-}
-
-function showManualEntry() {
-  const manualFields = $('#manualFields');
-  const manualToggle = $('#manualToggle');
-  const queryInput = $('#queryInput');
-
-  manualFields.classList.remove('hidden');
-  manualToggle.style.display = 'none';
-  queryInput.placeholder = 'Business name (for reference)';
-  clearAlert('searchAlert');
-}
-
-function collectManualData() {
-  const name = $('#manualName').value.trim();
-  if (!name) {
-    showAlert('searchAlert', 'error', 'Please enter at least a business name.');
-    return;
-  }
-
-  const hoursRaw = $('#manualHours').value.trim();
-
-  state.business = {
-    name,
-    types: [($('#manualType').value || 'business').toLowerCase().replace(/\s+/g, '_')],
-    description: $('#manualDesc').value.trim(),
-    address: $('#manualAddress').value.trim(),
-    phone: $('#manualPhone').value.trim(),
-    website: $('#manualWebsite').value.trim(),
-    hours: hoursRaw ? hoursRaw.split('\n').map((l) => l.trim()).filter(Boolean) : [],
-    rating: 0,
-    review_count: 0,
-    reviews: [],
-    photos: [],
-  };
-
-  renderPreview();
-  showStep(2);
-}
-
-/* ── Step 2: Preview ── */
-function renderPreview() {
-  const b = state.business;
-  const container = $('#previewContent');
-
-  const stars = b.rating ? '★'.repeat(Math.round(b.rating)) + '☆'.repeat(5 - Math.round(b.rating)) : '—';
-  const hoursHtml = b.hours && b.hours.length
-    ? b.hours.map((h) => `<div style="font-size:13px;color:var(--text-muted)">${h}</div>`).join('')
-    : '<span style="color:var(--text-muted)">Not available</span>';
-
-  const reviewsHtml = b.reviews && b.reviews.length
-    ? b.reviews.slice(0, 2).map((r) => `
-        <div class="review-card">
-          <p>"${r.text.substring(0, 150)}${r.text.length > 150 ? '…' : ''}"</p>
-          <div class="review-author">— ${r.author} &nbsp; ${'★'.repeat(r.rating)}</div>
-        </div>`).join('')
-    : '<div class="text-muted" style="font-size:13px">No reviews available</div>';
-
-  container.innerHTML = `
-    <div class="preview-grid">
-      <div class="preview-item" style="grid-column: 1 / -1">
-        <label>Business Name</label>
-        <div class="val large">${b.name}</div>
-      </div>
-      <div class="preview-item">
-        <label>Type</label>
-        <div class="val">${humaniseTypes(b.types)}</div>
-      </div>
-      <div class="preview-item">
-        <label>Rating</label>
-        <div class="val"><span class="rating-stars">${stars}</span> ${b.rating ? `${b.rating} (${b.review_count} reviews)` : '—'}</div>
-      </div>
-      <div class="preview-item">
-        <label>Address</label>
-        <div class="val">${b.address || '—'}</div>
-      </div>
-      <div class="preview-item">
-        <label>Phone</label>
-        <div class="val">${b.phone || '—'}</div>
-      </div>
-      ${b.website ? `<div class="preview-item">
-        <label>Existing Website</label>
-        <div class="val"><a href="${b.website}" target="_blank" style="color:var(--accent)">${b.website}</a></div>
-      </div>` : ''}
-      ${b.description ? `<div class="preview-item" style="grid-column: 1 / -1">
-        <label>Description</label>
-        <div class="val" style="font-size:14px">${b.description}</div>
-      </div>` : ''}
-      <div class="preview-item" style="grid-column: 1 / -1">
-        <label>Opening Hours</label>
-        <div class="val">${hoursHtml}</div>
-      </div>
-    </div>
-
-    ${b.reviews && b.reviews.length ? `
-      <div style="margin-bottom: 20px">
-        <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:8px">Top Reviews</div>
-        ${reviewsHtml}
-      </div>` : ''}
-
-    <div class="alert alert-info" style="margin-bottom:0">
-      ℹ️ Does this look right? If anything is wrong, go back and search again or enter details manually.
-    </div>
-  `;
-}
-
-function humaniseTypes(types) {
-  if (!types || !types.length) return 'Business';
-  const map = {
-    restaurant: 'Restaurant', cafe: 'Café', bakery: 'Bakery',
-    hair_care: 'Hair Salon', beauty_salon: 'Beauty Salon',
-    gym: 'Gym / Fitness', health: 'Health & Wellness',
-    dentist: 'Dental Practice', doctor: 'Medical Practice',
-    lawyer: 'Law Firm', clothing_store: 'Clothing Store',
-    shoe_store: 'Shoe Store', electronics_store: 'Electronics Store',
-    jewelry_store: 'Jewellery Store', pet_store: 'Pet Store',
-    florist: 'Florist', hotel: 'Hotel', spa: 'Spa',
-    real_estate_agency: 'Real Estate',
-  };
-  for (const t of types) {
-    if (map[t]) return map[t];
-  }
-  return types[0].replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-/* ── Step 3: Platform ── */
 const PLATFORMS = [
   {
-    id: 'shopify',
-    emoji: '🛍️',
-    name: 'Shopify',
-    desc: 'Best for product-based stores. Powerful ecommerce with payments, inventory & shipping built in.',
-    badge: 'eCommerce',
-    badgeClass: 'badge-ecom',
+    id: "shopify",
+    emoji: "🛍️",
+    name: "Shopify",
+    desc: "Creates pages, products & collections on your store.",
+    capability: "Goes live on your store",
+    capClass: "cap-live",
+    needsCreds: true,
   },
   {
-    id: 'wix_ecommerce',
-    emoji: '🏪',
-    name: 'Wix eCommerce',
-    desc: 'All-in-one website builder with an integrated store. Great for small shops that want simplicity.',
-    badge: 'eCommerce',
-    badgeClass: 'badge-ecom',
+    id: "wix_ecommerce",
+    emoji: "🏪",
+    name: "Wix eCommerce",
+    desc: "Creates pages and product catalogue on your Wix site.",
+    capability: "Goes live on Wix",
+    capClass: "cap-live",
+    needsCreds: true,
   },
   {
-    id: 'wix',
-    emoji: '🌐',
-    name: 'Wix',
-    desc: 'Easy drag-and-drop website builder. Perfect for service businesses, restaurants & local stores.',
-    badge: 'Service / Info',
-    badgeClass: 'badge-service',
+    id: "wix",
+    emoji: "🌐",
+    name: "Wix",
+    desc: "Creates and structures pages on your existing Wix site.",
+    capability: "Goes live on Wix",
+    capClass: "cap-live",
+    needsCreds: true,
   },
   {
-    id: 'webflow',
-    emoji: '⚡',
-    name: 'Webflow',
-    desc: 'Design-code hybrid with CMS power. Ideal for professional service sites with custom layouts.',
-    badge: 'Service / Info',
-    badgeClass: 'badge-service',
+    id: "webflow",
+    emoji: "⚡",
+    name: "Webflow",
+    desc: "Creates pages and CMS collections on your Webflow project.",
+    capability: "Goes live on Webflow",
+    capClass: "cap-live",
+    needsCreds: true,
   },
   {
-    id: 'framer',
-    emoji: '🎨',
-    name: 'Framer',
-    desc: 'Premium, animation-first websites. Perfect for creative studios, agencies & luxury brands.',
-    badge: 'Creative / Premium',
-    badgeClass: 'badge-creative',
+    id: "framer",
+    emoji: "🎨",
+    name: "Framer / HTML",
+    desc: "Generates a complete 4-page website — download and host anywhere.",
+    capability: "Download as ZIP",
+    capClass: "cap-download",
+    needsCreds: false,
   },
 ];
 
+/* ── State ── */
+const state = {
+  step: 1,
+  description: "",
+  platform: null,
+  credentials: {},
+  result: null,
+};
+
+/* ── DOM helpers ── */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+
+function showStep(n) {
+  state.step = n;
+  $$(".section").forEach((el) => el.classList.remove("active"));
+  $(`#step${n}`).classList.add("active");
+  $$(".step").forEach((el) => {
+    const num = parseInt(el.dataset.step);
+    el.classList.remove("active", "done");
+    if (num === n) el.classList.add("active");
+    if (num < n) el.classList.add("done");
+  });
+  $$(".step-line").forEach((el) => {
+    el.classList.toggle("done", parseInt(el.dataset.after) < n);
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ── Step 1: Description ── */
+function useExample(i) {
+  const ta = $("#descInput");
+  ta.value = EXAMPLES[i];
+  updateCharCount();
+  ta.focus();
+}
+
+function updateCharCount() {
+  const len = $("#descInput").value.length;
+  $("#charCount").textContent = len;
+}
+
+/* ── Step 2: Platform ── */
 function renderPlatforms() {
-  const grid = $('#platformGrid');
-  grid.innerHTML = PLATFORMS.map((p) => `
-    <div class="platform-card ${state.platform === p.id ? 'selected' : ''}"
-         onclick="selectPlatform('${p.id}')"
-         data-id="${p.id}">
+  const grid = $("#platformGrid");
+  grid.innerHTML = PLATFORMS.map(
+    (p) => `
+    <div class="platform-card ${state.platform === p.id ? "selected" : ""}"
+         onclick="selectPlatform('${p.id}')" data-id="${p.id}">
       <div class="platform-logo">${p.emoji}</div>
       <div class="platform-name">${p.name}</div>
       <div class="platform-desc">${p.desc}</div>
-      <span class="platform-badge ${p.badgeClass}">${p.badge}</span>
-    </div>
-  `).join('');
+      <span class="platform-capability ${p.capClass}">${p.capability}</span>
+    </div>`
+  ).join("");
 }
 
 function selectPlatform(id) {
   state.platform = id;
-  $$('.platform-card').forEach((c) => {
-    c.classList.toggle('selected', c.dataset.id === id);
+  $$(".platform-card").forEach((c) => {
+    c.classList.toggle("selected", c.dataset.id === id);
   });
-  $('#generateBtn').disabled = false;
+  $("#step2Next").disabled = false;
 }
 
-/* ── Step 4: Generate ── */
-async function generate() {
-  if (!state.platform || !state.business) return;
+function goStep2() {
+  const desc = $("#descInput").value.trim();
+  if (desc.length < 15) {
+    showAlert("step1Alert", "warning", "⚠️ Please write a bit more about your business (at least a sentence).");
+    return;
+  }
+  clearAlert("step1Alert");
+  state.description = desc;
+  renderPlatforms();
+  showStep(2);
+}
 
-  const btn = $('#generateBtn');
-  setLoading(btn, true, 'Generating…');
+function goStep3() {
+  if (!state.platform) return;
+  renderCredForm();
+  showStep(3);
+}
+
+/* ── Step 3: Credentials ── */
+function renderCredForm() {
+  const p = PLATFORMS.find((p) => p.id === state.platform);
+  const container = $("#credForm");
+  $("#step3Subtitle").textContent = `Enter your ${p.name} credentials so we can build directly on your account.`;
+
+  if (!p.needsCreds) {
+    container.innerHTML = `
+      <div class="no-creds-box">
+        <div class="big-icon">📦</div>
+        <h3>No account needed</h3>
+        <p>We'll generate a complete HTML website and package it as a ZIP file ready to host anywhere — Netlify, GitHub Pages, your own server, or even just open locally.</p>
+      </div>`;
+    $("#validateBtn").textContent = "✨ Generate & Download Website";
+    return;
+  }
+
+  $("#validateBtn").textContent = "✅ Validate & Build Website";
+
+  if (state.platform === "shopify") {
+    container.innerHTML = `
+      <div class="cred-group">
+        <div class="field-row">
+          <label>Store Domain</label>
+          <input type="text" id="cred_shop_domain" placeholder="your-store.myshopify.com" autocomplete="off" />
+        </div>
+        <div class="field-row">
+          <label>Admin API Access Token</label>
+          <input type="password" id="cred_access_token" placeholder="shpat_xxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+        </div>
+      </div>
+      <div class="cred-help" style="margin-top:16px">
+        <strong>How to get your Shopify Admin API token:</strong>
+        <ol>
+          <li>In Shopify Admin → <strong>Settings → Apps and sales channels</strong></li>
+          <li>Click <strong>Develop apps</strong> → <strong>Create an app</strong></li>
+          <li>Under <strong>Configuration</strong> → enable: <code>write_pages</code>, <code>write_products</code>, <code>write_content</code></li>
+          <li>Install the app and copy the <strong>Admin API access token</strong></li>
+        </ol>
+        <a href="https://help.shopify.com/en/manual/apps/app-types/custom-apps" target="_blank">Full guide →</a>
+      </div>`;
+  } else if (state.platform === "webflow") {
+    container.innerHTML = `
+      <div class="cred-group">
+        <div class="field-row">
+          <label>API Token</label>
+          <input type="password" id="cred_api_token" placeholder="Webflow API token" autocomplete="off" />
+        </div>
+        <div class="field-row" id="siteSelectRow">
+          <label>Site (auto-loaded after token entry)</label>
+          <select class="site-select" id="cred_site_id">
+            <option value="">— Enter token above then click Load Sites —</option>
+          </select>
+        </div>
+        <button class="btn btn-secondary" style="width:fit-content" onclick="loadWebflowSites()">
+          🔄 Load My Sites
+        </button>
+      </div>
+      <div class="cred-help" style="margin-top:16px">
+        <strong>How to get your Webflow API token:</strong>
+        <ol>
+          <li>Go to <strong>webflow.com</strong> → click your avatar → <strong>Account Settings</strong></li>
+          <li>Click <strong>Integrations</strong> → scroll to <strong>API Access</strong></li>
+          <li>Click <strong>Generate API token</strong> and copy it</li>
+          <li>You must have an existing Webflow site — create one first if needed</li>
+        </ol>
+        <a href="https://developers.webflow.com/reference/getting-started-with-v2" target="_blank">Webflow API docs →</a>
+      </div>`;
+  } else if (state.platform === "wix" || state.platform === "wix_ecommerce") {
+    container.innerHTML = `
+      <div class="cred-group">
+        <div class="field-row">
+          <label>API Key</label>
+          <input type="password" id="cred_api_key" placeholder="Wix API key" autocomplete="off" />
+        </div>
+        <div class="field-row">
+          <label>Site ID</label>
+          <input type="text" id="cred_site_id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" />
+        </div>
+      </div>
+      <div class="cred-help" style="margin-top:16px">
+        <strong>How to get your Wix API key and Site ID:</strong>
+        <ol>
+          <li>Go to <a href="https://dev.wix.com" target="_blank">dev.wix.com</a> → sign in</li>
+          <li>Click <strong>API Keys</strong> → <strong>Generate API Key</strong></li>
+          <li>Set permissions: <strong>All Site Permissions</strong></li>
+          <li>Copy the key — and find your Site ID in <strong>Dashboard URL</strong> after <code>/dashboard/</code></li>
+        </ol>
+        <a href="https://support.wix.com/en/article/getting-started-with-api-keys" target="_blank">Wix API guide →</a>
+      </div>`;
+  }
+}
+
+async function loadWebflowSites() {
+  const token = $("#cred_api_token")?.value?.trim();
+  if (!token) {
+    showAlert("step3Alert", "warning", "⚠️ Enter your API token first.");
+    return;
+  }
+  const select = $("#cred_site_id");
+  select.innerHTML = "<option value=''>Loading…</option>";
+  try {
+    const res = await fetch("/api/webflow/sites", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    const data = await res.json();
+    if (data.sites && data.sites.length) {
+      select.innerHTML = data.sites
+        .map((s) => `<option value="${s.id}">${s.name}</option>`)
+        .join("");
+      clearAlert("step3Alert");
+    } else {
+      select.innerHTML = "<option value=''>No sites found — create one in Webflow first</option>";
+    }
+  } catch {
+    select.innerHTML = "<option value=''>Error loading sites</option>";
+  }
+}
+
+function collectCredentials() {
+  const creds = {};
+  if (state.platform === "shopify") {
+    creds.shop_domain = $("#cred_shop_domain")?.value?.trim() || "";
+    creds.access_token = $("#cred_access_token")?.value?.trim() || "";
+  } else if (state.platform === "webflow") {
+    creds.api_token = $("#cred_api_token")?.value?.trim() || "";
+    creds.site_id = $("#cred_site_id")?.value?.trim() || "";
+  } else if (state.platform === "wix" || state.platform === "wix_ecommerce") {
+    creds.api_key = $("#cred_api_key")?.value?.trim() || "";
+    creds.site_id = $("#cred_site_id")?.value?.trim() || "";
+  }
+  return creds;
+}
+
+async function validateAndBuild() {
+  const p = PLATFORMS.find((p) => p.id === state.platform);
+  clearAlert("step3Alert");
+
+  // Framer / HTML — skip validation, go straight to build
+  if (!p.needsCreds) {
+    state.credentials = {};
+    showStep(4);
+    runBuild();
+    return;
+  }
+
+  const creds = collectCredentials();
+  const btn = $("#validateBtn");
+  setLoading(btn, true, "Validating…");
 
   try {
-    const res = await fetch('/api/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ business: state.business, platform: state.platform }),
+    const res = await fetch("/api/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ platform: state.platform, credentials: creds }),
+    });
+    const data = await res.json();
+
+    if (!data.ok) {
+      showAlert("step3Alert", "error", `❌ ${data.message}`);
+      setLoading(btn, false, "✅ Validate & Build Website");
+      return;
+    }
+
+    showAlert("step3Alert", "success", `✅ ${data.message}`);
+    state.credentials = creds;
+
+    // Short pause so user sees the success message, then build
+    setTimeout(() => {
+      showStep(4);
+      runBuild();
+    }, 900);
+  } catch (err) {
+    showAlert("step3Alert", "error", "Network error. Please try again.");
+    setLoading(btn, false, "✅ Validate & Build Website");
+  }
+}
+
+/* ── Step 4: Build ── */
+async function runBuild() {
+  const p = PLATFORMS.find((p) => p.id === state.platform);
+
+  // Show building state
+  $("#buildingState").style.display = "block";
+  $("#resultState").style.display = "none";
+
+  // Animate progress steps
+  animateProgress();
+
+  try {
+    const res = await fetch("/api/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        description: state.description,
+        platform: state.platform,
+        credentials: state.credentials,
+      }),
     });
     const data = await res.json();
 
     if (data.error) {
-      showAlert('platformAlert', 'error', `Generation failed: ${data.error}`);
+      showBuildError(data.error);
       return;
     }
 
-    state.output = data.output;
-    renderOutput(data.output, data.platform);
-    showStep(4);
+    state.result = data;
+    showBuildResult(data);
   } catch (err) {
-    showAlert('platformAlert', 'error', 'Network error. Please try again.');
-  } finally {
-    setLoading(btn, false, '✨ Generate Setup Guide');
+    showBuildError("Network error: " + err.message);
   }
 }
 
-function renderOutput(text, platformId) {
-  const platform = PLATFORMS.find((p) => p.id === platformId);
-  $('#outputTitle').textContent = `${platform ? platform.emoji + ' ' : ''}${platform ? platform.name : ''} Setup Guide`;
-  $('#outputSubtitle').textContent = `${state.business.name}`;
-  $('#outputPre').textContent = text;
-}
-
-/* ── Copy & Download ── */
-function copyOutput() {
-  if (!state.output) return;
-  navigator.clipboard.writeText(state.output).then(() => {
-    const btn = $('#copyBtn');
-    const orig = btn.textContent;
-    btn.textContent = '✓ Copied!';
-    btn.style.background = 'var(--success)';
+function animateProgress() {
+  const steps = ["bp1", "bp2", "bp3", "bp4"];
+  const delays = [0, 1200, 2400, 3800];
+  steps.forEach((id, i) => {
     setTimeout(() => {
-      btn.textContent = orig;
-      btn.style.background = '';
-    }, 2000);
+      $$(".build-step").forEach((el) => el.classList.remove("active"));
+      const el = $(`#${id}`);
+      if (el) el.classList.add("active");
+      // Mark previous as done
+      if (i > 0) $(`#${steps[i - 1]}`)?.classList.add("done");
+    }, delays[i]);
   });
 }
 
-function downloadOutput() {
-  if (!state.output) return;
-  const platform = PLATFORMS.find((p) => p.id === state.platform);
-  const name = (state.business?.name || 'business').replace(/\s+/g, '-').toLowerCase();
-  const filename = `${name}-${platform?.id || 'setup'}.md`;
-  const blob = new Blob([state.output], { type: 'text/markdown' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+function showBuildResult(data) {
+  // Mark all build steps done
+  $$(".build-step").forEach((el) => { el.classList.remove("active"); el.classList.add("done"); });
+
+  setTimeout(() => {
+    $("#buildingState").style.display = "none";
+    $("#resultState").style.display = "block";
+
+    const p = PLATFORMS.find((p) => p.id === state.platform);
+    const businessName = data.content?.business_name || "Your Business";
+
+    $("#resultIcon").textContent = data.success ? p.emoji : "⚠️";
+    $("#resultTitle").textContent = data.success
+      ? `${businessName} is ready!`
+      : "Partially completed";
+    $("#resultNote").textContent = data.note || "";
+
+    // URL or download
+    if (state.platform === "framer") {
+      $("#downloadBox").style.display = "block";
+      $("#resultUrl").style.display = "none";
+    } else if (data.url) {
+      $("#resultUrl").style.display = "flex";
+      const link = $("#urlLink");
+      link.href = data.url;
+      link.textContent = data.url;
+      $("#downloadBox").style.display = "none";
+    }
+
+    // Admin link
+    if (data.admin_url && state.platform !== "framer") {
+      $("#adminBox").style.display = "flex";
+      const al = $("#adminLink");
+      al.href = data.admin_url;
+      al.textContent = data.admin_url;
+    }
+
+    // Created list
+    const created = data.created || [];
+    const createdHtml = created.map((c) => `<div class="created-item">${escHtml(c)}</div>`).join("");
+    if (createdHtml) {
+      $("#createdList").innerHTML = `
+        <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:8px">What was created</div>
+        <div class="created-list">${createdHtml}</div>`;
+    }
+
+    // Errors
+    const errors = data.errors || [];
+    const errHtml = errors.map((e) => `<div class="error-item">${escHtml(e)}</div>`).join("");
+    if (errHtml) {
+      $("#errorList").innerHTML = `
+        <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#fca5a5;margin:16px 0 8px">Warnings</div>
+        ${errHtml}`;
+    }
+  }, 500);
 }
 
-function startOver() {
-  state.step = 1;
-  state.business = null;
+function showBuildError(msg) {
+  $$(".build-step").forEach((el) => el.classList.remove("active"));
+  $("#buildingState").style.display = "none";
+  $("#resultState").style.display = "block";
+  $("#resultIcon").textContent = "❌";
+  $("#resultTitle").textContent = "Something went wrong";
+  $("#resultNote").textContent = msg;
+  $("#resultUrl").style.display = "none";
+  $("#downloadBox").style.display = "none";
+  $("#adminBox").style.display = "none";
+}
+
+/* ── ZIP download ── */
+async function downloadZip() {
+  const btn = $("#downloadZipBtn");
+  setLoading(btn, true, "Preparing…");
+  try {
+    const res = await fetch("/api/download-zip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        description: state.description,
+        platform: state.platform,
+        credentials: {},
+      }),
+    });
+    if (!res.ok) { alert("Download failed."); return; }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "website.zip";
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert("Download error: " + err.message);
+  } finally {
+    setLoading(btn, false, "⬇ Download Website (.zip)");
+  }
+}
+
+/* ── Start over ── */
+function buildAnother() {
   state.platform = null;
-  state.output = null;
-  $('#queryInput').value = '';
-  $('#searchBtn').disabled = false;
-  clearAlert('searchAlert');
-  clearAlert('platformAlert');
-  const manualFields = $('#manualFields');
-  manualFields.classList.add('hidden');
-  $('#manualToggle').style.display = '';
-  $('#queryInput').placeholder = 'e.g. "Toni & Guy London" or paste a Google Maps URL';
+  state.credentials = {};
+  state.result = null;
+  $("#descInput").value = "";
+  updateCharCount();
   showStep(1);
 }
 
-/* ── Alert helpers ── */
+/* ── Helpers ── */
 function showAlert(id, type, html) {
   const el = $(`#${id}`);
   if (!el) return;
   el.className = `alert alert-${type}`;
   el.innerHTML = html;
-  el.style.display = 'flex';
+  el.style.display = "flex";
 }
-
 function clearAlert(id) {
   const el = $(`#${id}`);
-  if (el) el.style.display = 'none';
+  if (el) el.style.display = "none";
 }
-
-/* ── Button loading ── */
 function setLoading(btn, loading, label) {
   btn.disabled = loading;
-  btn.innerHTML = loading
-    ? `<span class="spinner"></span> ${label}`
-    : label;
+  btn.innerHTML = loading ? `<span class="spinner"></span> ${label}` : label;
+}
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 /* ── Init ── */
-document.addEventListener('DOMContentLoaded', () => {
-  initSearch();
-  renderPlatforms();
+document.addEventListener("DOMContentLoaded", () => {
+  $("#descInput").addEventListener("input", updateCharCount);
   showStep(1);
-
-  // Step nav buttons
-  $('#confirmBtn').addEventListener('click', () => {
-    renderPlatforms();
-    showStep(3);
-  });
-  $('#backToSearch').addEventListener('click', () => showStep(1));
-  $('#backToPreview').addEventListener('click', () => showStep(2));
-  $('#generateBtn').addEventListener('click', generate);
-  $('#copyBtn').addEventListener('click', copyOutput);
-  $('#downloadBtn').addEventListener('click', downloadOutput);
-  $('#startOverBtn').addEventListener('click', startOver);
 });
