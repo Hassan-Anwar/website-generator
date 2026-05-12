@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Generator — Shopify, Webflow, Wix, Framer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <div class="app">
+
+    <!-- ── Header ── -->
+    <header>
+      <div class="logo-row">
+        <div class="logo-icon">🌐</div>
+        <h1>Website Generator</h1>
+      </div>
+      <p>Turn any business into a ready-to-launch website — choose Shopify, Webflow, Wix, Wix eCommerce, or Framer.</p>
+    </header>
+
+    <!-- ── Step Indicator ── -->
+    <div class="steps">
+      <div class="step active" data-step="1">
+        <div class="step-num">1</div>
+        <div class="step-label">Search</div>
+      </div>
+      <div class="step-line" data-after="1"></div>
+      <div class="step" data-step="2">
+        <div class="step-num">2</div>
+        <div class="step-label">Preview</div>
+      </div>
+      <div class="step-line" data-after="2"></div>
+      <div class="step" data-step="3">
+        <div class="step-num">3</div>
+        <div class="step-label">Platform</div>
+      </div>
+      <div class="step-line" data-after="3"></div>
+      <div class="step" data-step="4">
+        <div class="step-num">4</div>
+        <div class="step-label">Output</div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         STEP 1 — Search / Manual Entry
+    ══════════════════════════════════════ -->
+    <div id="step1" class="section active">
+      <div class="card">
+        <div class="card-title"><span class="icon">🔍</span> Find Your Business</div>
+        <div class="card-subtitle">Enter a business name and location, or paste a Google Maps URL.</div>
+
+        <div id="searchAlert" class="alert" style="display:none"></div>
+
+        <form id="searchForm">
+          <div class="input-group">
+            <input
+              type="text"
+              id="queryInput"
+              placeholder='e.g. "Toni &amp; Guy London" or paste a Google Maps URL'
+              autocomplete="off"
+            />
+            <button type="submit" class="btn btn-primary" id="searchBtn">
+              <span>🔍</span> Search
+            </button>
+          </div>
+        </form>
+
+        <div class="manual-toggle mt-12">
+          <button class="toggle-link" id="manualToggle">
+            Don't have an API key? Enter details manually →
+          </button>
+        </div>
+
+        <!-- Manual entry fields (hidden by default) -->
+        <div id="manualFields" class="manual-fields hidden">
+          <div style="height:1px;background:var(--border);margin:8px 0 16px"></div>
+          <div style="font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.5px">Manual Entry</div>
+
+          <div class="field-row">
+            <label>Business Name *</label>
+            <input type="text" id="manualName" placeholder="e.g. The Artisan Bakery" />
+          </div>
+          <div class="field-row">
+            <label>Business Type / Category</label>
+            <input type="text" id="manualType" placeholder="e.g. Bakery, Hair Salon, Clothing Store…" />
+          </div>
+          <div class="field-row">
+            <label>Description</label>
+            <textarea id="manualDesc" placeholder="A short description of what the business does…" rows="3"></textarea>
+          </div>
+          <div class="field-row">
+            <label>Address</label>
+            <input type="text" id="manualAddress" placeholder="e.g. 12 High Street, London, EC1A 1BB" />
+          </div>
+          <div class="field-row">
+            <label>Phone</label>
+            <input type="text" id="manualPhone" placeholder="+44 20 1234 5678" />
+          </div>
+          <div class="field-row">
+            <label>Existing Website (optional)</label>
+            <input type="text" id="manualWebsite" placeholder="https://www.example.com" />
+          </div>
+          <div class="field-row">
+            <label>Opening Hours (one per line)</label>
+            <textarea id="manualHours" placeholder="Monday: 9am–6pm&#10;Tuesday: 9am–6pm&#10;…" rows="4"></textarea>
+          </div>
+
+          <button type="button" class="btn btn-primary mt-12" onclick="collectManualData()">
+            Continue with Manual Data →
+          </button>
+        </div>
+      </div>
+
+      <!-- How it works -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-title" style="font-size:15px"><span class="icon">💡</span> How it works</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-top:4px">
+          <div>
+            <div style="font-weight:600;font-size:13px;margin-bottom:4px">1. Find</div>
+            <div style="font-size:13px;color:var(--text-muted)">Search for any real business using Google Places, or enter details manually.</div>
+          </div>
+          <div>
+            <div style="font-weight:600;font-size:13px;margin-bottom:4px">2. Preview</div>
+            <div style="font-size:13px;color:var(--text-muted)">Review the extracted business data before generating anything.</div>
+          </div>
+          <div>
+            <div style="font-weight:600;font-size:13px;margin-bottom:4px">3. Choose</div>
+            <div style="font-size:13px;color:var(--text-muted)">Pick your platform: Shopify, Webflow, Wix, Wix eCommerce, or Framer.</div>
+          </div>
+          <div>
+            <div style="font-weight:600;font-size:13px;margin-bottom:4px">4. Launch</div>
+            <div style="font-size:13px;color:var(--text-muted)">Get a complete setup guide with real copy, colours, apps & next steps.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Platform quick-reference -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-title" style="font-size:15px"><span class="icon">🗂️</span> Platform Guide</div>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <span style="font-size:20px">🛍️</span>
+            <div><strong style="font-size:13px">Shopify</strong> — <span style="font-size:13px;color:var(--text-muted)">Best for product stores. Handles payments, inventory, shipping at scale.</span></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <span style="font-size:20px">🏪</span>
+            <div><strong style="font-size:13px">Wix eCommerce</strong> — <span style="font-size:13px;color:var(--text-muted)">Simple all-in-one store builder, no coding needed.</span></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <span style="font-size:20px">🌐</span>
+            <div><strong style="font-size:13px">Wix</strong> — <span style="font-size:13px;color:var(--text-muted)">Drag-and-drop for restaurants, salons, gyms & local businesses.</span></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <span style="font-size:20px">⚡</span>
+            <div><strong style="font-size:13px">Webflow</strong> — <span style="font-size:13px;color:var(--text-muted)">Design-code hybrid with CMS. Great for professional service sites.</span></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <span style="font-size:20px">🎨</span>
+            <div><strong style="font-size:13px">Framer</strong> — <span style="font-size:13px;color:var(--text-muted)">Animation-first, premium design. Perfect for agencies and luxury brands.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         STEP 2 — Business Preview
+    ══════════════════════════════════════ -->
+    <div id="step2" class="section">
+      <div class="card">
+        <div class="card-title"><span class="icon">📍</span> Business Profile Preview</div>
+        <div class="card-subtitle">Confirm this is the right business before generating your setup guide.</div>
+
+        <div id="previewContent">
+          <!-- Rendered by JS -->
+        </div>
+
+        <div class="preview-actions">
+          <button class="btn btn-primary" id="confirmBtn">
+            Looks good — Choose Platform →
+          </button>
+          <button class="btn btn-secondary" id="backToSearch">
+            ← Back to Search
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         STEP 3 — Platform Selection
+    ══════════════════════════════════════ -->
+    <div id="step3" class="section">
+      <div class="card">
+        <div class="card-title"><span class="icon">🗂️</span> Choose Your Platform</div>
+        <div class="card-subtitle">Select the platform you want to build your site on. You can always come back and generate for a different one.</div>
+
+        <div id="platformAlert" class="alert" style="display:none"></div>
+
+        <div class="platform-grid" id="platformGrid">
+          <!-- Rendered by JS -->
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:24px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="generateBtn" disabled>
+            ✨ Generate Setup Guide
+          </button>
+          <button class="btn btn-secondary" id="backToPreview">
+            ← Back to Preview
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         STEP 4 — Output
+    ══════════════════════════════════════ -->
+    <div id="step4" class="section">
+      <div class="card">
+        <div class="output-header">
+          <div>
+            <div class="card-title" id="outputTitle" style="margin-bottom:2px">Setup Guide</div>
+            <div class="text-muted" style="font-size:13px" id="outputSubtitle"></div>
+          </div>
+          <div class="output-actions">
+            <button class="btn btn-secondary btn-sm" id="copyBtn">📋 Copy</button>
+            <button class="btn btn-secondary btn-sm" id="downloadBtn">⬇ Download .md</button>
+            <button class="btn btn-secondary btn-sm" id="startOverBtn">↺ Start Over</button>
+          </div>
+        </div>
+
+        <div class="output-body">
+          <pre id="outputPre"></pre>
+        </div>
+
+        <div style="margin-top:16px">
+          <div class="alert alert-info">
+            💡 This is a <strong>Markdown</strong> document. Copy it into Notion, Obsidian, or any text editor for best formatting.
+            Click <strong>Download .md</strong> to save the file locally.
+          </div>
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-secondary btn-sm" onclick="showStep(3)">← Change Platform</button>
+          <button class="btn btn-secondary btn-sm" id="startOverBtn2" onclick="startOver()">↺ New Business</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.app -->
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
