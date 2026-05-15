@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — Website Creator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css') }}" />
+</head>
+<body>
+  {% with active = 'settings' %}{% include 'nav.html' %}{% endwith %}
+
+  <div class="settings-layout">
+
+    <!-- ── Sidebar ── -->
+    <aside class="settings-sidebar">
+      <div class="sidebar-title">Settings</div>
+      <nav class="sidebar-nav">
+        <a href="#ai" class="sidebar-link active" onclick="scrollTo('ai')">🤖 AI &amp; Content</a>
+        <a href="#platforms" class="sidebar-link" onclick="scrollTo('platforms')">🔌 Platform Keys</a>
+        <a href="#preferences" class="sidebar-link" onclick="scrollTo('preferences')">⚙️ Preferences</a>
+        <a href="#danger" class="sidebar-link danger-link" onclick="scrollTo('danger')">🗑️ Clear Data</a>
+      </nav>
+    </aside>
+
+    <!-- ── Main content ── -->
+    <main class="settings-main">
+
+      <div class="settings-header">
+        <h1>Settings</h1>
+        <p>Manage your API keys, platform credentials, and app preferences. Keys are saved locally on your machine.</p>
+      </div>
+
+      <div id="saveToast" class="save-toast" style="display:none">✓ Settings saved</div>
+
+      <!-- ════════════════════════════
+           AI & Content
+      ════════════════════════════ -->
+      <section class="settings-section" id="ai">
+        <div class="section-label">
+          <span class="section-icon">🤖</span>
+          <div>
+            <div class="section-name">AI &amp; Content</div>
+            <div class="section-desc">Powers the copy, headlines, and page content generation</div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Anthropic API Key</div>
+              <div class="setting-desc">
+                Used to generate website copy with Claude AI.
+                <a href="https://console.anthropic.com/settings/keys" target="_blank">Get a key →</a>
+              </div>
+            </div>
+            <div class="setting-control wide">
+              <div class="key-input-wrap">
+                <input type="password" id="key_anthropic" class="key-input"
+                  value="{{ settings.api_keys.anthropic }}"
+                  placeholder="sk-ant-xxxxxxxxxxxx" autocomplete="off" />
+                <button class="toggle-vis" onclick="toggleVis('key_anthropic')" title="Show/hide">👁</button>
+              </div>
+              <div class="key-actions">
+                <button class="btn-test" onclick="testKey('anthropic')">Test connection</button>
+                <button class="btn-clear" onclick="clearKey('anthropic', 'key_anthropic')">Clear</button>
+              </div>
+              <div id="test_anthropic" class="test-result"></div>
+            </div>
+          </div>
+
+          <div class="setting-divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">AI Model</div>
+              <div class="setting-desc">Which Claude model to use for content generation</div>
+            </div>
+            <div class="setting-control">
+              <select id="pref_ai_model" class="setting-select">
+                <option value="claude-opus-4-5" {% if settings.preferences.ai_model == 'claude-opus-4-5' %}selected{% endif %}>
+                  claude-opus-4-5 — Best quality
+                </option>
+                <option value="claude-sonnet-4-5" {% if settings.preferences.ai_model == 'claude-sonnet-4-5' %}selected{% endif %}>
+                  claude-sonnet-4-5 — Faster
+                </option>
+                <option value="claude-haiku-4-5" {% if settings.preferences.ai_model == 'claude-haiku-4-5' %}selected{% endif %}>
+                  claude-haiku-4-5 — Fastest / cheapest
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Google Places API Key</div>
+              <div class="setting-desc">
+                Auto-fill business data by searching a business name or Google Maps URL.
+                <a href="https://console.cloud.google.com/" target="_blank">Get a key →</a>
+              </div>
+            </div>
+            <div class="setting-control wide">
+              <div class="key-input-wrap">
+                <input type="password" id="key_google_places" class="key-input"
+                  value="{{ settings.api_keys.google_places }}"
+                  placeholder="AIzaXXXXXXXXXXXXXXXXXXXXXXXX" autocomplete="off" />
+                <button class="toggle-vis" onclick="toggleVis('key_google_places')" title="Show/hide">👁</button>
+              </div>
+              <div class="key-actions">
+                <button class="btn-test" onclick="testKey('google_places')">Test connection</button>
+                <button class="btn-clear" onclick="clearKey('google_places', 'key_google_places')">Clear</button>
+              </div>
+              <div id="test_google_places" class="test-result"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════
+           Platform Keys
+      ════════════════════════════ -->
+      <section class="settings-section" id="platforms">
+        <div class="section-label">
+          <span class="section-icon">🔌</span>
+          <div>
+            <div class="section-name">Platform Keys</div>
+            <div class="section-desc">Saved here so you don't need to re-enter them in the Creator</div>
+          </div>
+        </div>
+
+        <!-- Shopify -->
+        <div class="settings-card">
+          <div class="platform-card-header">
+            <span class="platform-card-icon">🛍️</span>
+            <div>
+              <div class="platform-card-name">Shopify</div>
+              <div class="platform-card-desc">Creates pages, products &amp; collections on your store</div>
+            </div>
+            <button class="btn-test" onclick="testKey('shopify')" style="margin-left:auto">Test connection</button>
+          </div>
+          <div id="test_shopify" class="test-result" style="margin-bottom:12px"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Store Domain</div>
+              <div class="setting-desc">e.g. my-store.myshopify.com</div>
+            </div>
+            <div class="setting-control wide">
+              <input type="text" id="key_shopify_domain" class="key-input"
+                value="{{ settings.api_keys.shopify_domain }}"
+                placeholder="your-store.myshopify.com" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="setting-divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Admin API Token</div>
+              <div class="setting-desc">
+                <a href="https://help.shopify.com/en/manual/apps/app-types/custom-apps" target="_blank">How to create →</a>
+                Needs: write_pages, write_products, write_content
+              </div>
+            </div>
+            <div class="setting-control wide">
+              <div class="key-input-wrap">
+                <input type="password" id="key_shopify_token" class="key-input"
+                  value="{{ settings.api_keys.shopify_token }}"
+                  placeholder="shpat_xxxxxxxxxxxx" autocomplete="off" />
+                <button class="toggle-vis" onclick="toggleVis('key_shopify_token')" title="Show/hide">👁</button>
+              </div>
+              <button class="btn-clear" onclick="clearKey('shopify_token', 'key_shopify_token')">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Webflow -->
+        <div class="settings-card" style="margin-top:16px">
+          <div class="platform-card-header">
+            <span class="platform-card-icon">⚡</span>
+            <div>
+              <div class="platform-card-name">Webflow</div>
+              <div class="platform-card-desc">Creates pages &amp; CMS collections on your project</div>
+            </div>
+            <button class="btn-test" onclick="testKey('webflow')" style="margin-left:auto">Test connection</button>
+          </div>
+          <div id="test_webflow" class="test-result" style="margin-bottom:12px"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">API Token</div>
+              <div class="setting-desc">
+                <a href="https://developers.webflow.com/reference/getting-started-with-v2" target="_blank">Get token →</a>
+                Account Settings → Integrations → API Access
+              </div>
+            </div>
+            <div class="setting-control wide">
+              <div class="key-input-wrap">
+                <input type="password" id="key_webflow_token" class="key-input"
+                  value="{{ settings.api_keys.webflow_token }}"
+                  placeholder="Webflow API token" autocomplete="off" />
+                <button class="toggle-vis" onclick="toggleVis('key_webflow_token')" title="Show/hide">👁</button>
+              </div>
+              <button class="btn-clear" onclick="clearKey('webflow_token', 'key_webflow_token')">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wix -->
+        <div class="settings-card" style="margin-top:16px">
+          <div class="platform-card-header">
+            <span class="platform-card-icon">🌐</span>
+            <div>
+              <div class="platform-card-name">Wix</div>
+              <div class="platform-card-desc">Creates pages on your Wix site (also used for Wix eCommerce)</div>
+            </div>
+            <button class="btn-test" onclick="testKey('wix')" style="margin-left:auto">Test connection</button>
+          </div>
+          <div id="test_wix" class="test-result" style="margin-bottom:12px"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">API Key</div>
+              <div class="setting-desc">
+                <a href="https://support.wix.com/en/article/getting-started-with-api-keys" target="_blank">Get key →</a>
+                dev.wix.com → API Keys → Generate
+              </div>
+            </div>
+            <div class="setting-control wide">
+              <div class="key-input-wrap">
+                <input type="password" id="key_wix_api_key" class="key-input"
+                  value="{{ settings.api_keys.wix_api_key }}"
+                  placeholder="Wix API key" autocomplete="off" />
+                <button class="toggle-vis" onclick="toggleVis('key_wix_api_key')" title="Show/hide">👁</button>
+              </div>
+              <button class="btn-clear" onclick="clearKey('wix_api_key', 'key_wix_api_key')">Clear</button>
+            </div>
+          </div>
+
+          <div class="setting-divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Site ID</div>
+              <div class="setting-desc">Found in your Wix dashboard URL after /dashboard/</div>
+            </div>
+            <div class="setting-control wide">
+              <input type="text" id="key_wix_site_id" class="key-input"
+                value="{{ settings.api_keys.wix_site_id }}"
+                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" />
+              <button class="btn-clear" onclick="clearKey('wix_site_id', 'key_wix_site_id')">Clear</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════
+           Preferences
+      ════════════════════════════ -->
+      <section class="settings-section" id="preferences">
+        <div class="section-label">
+          <span class="section-icon">⚙️</span>
+          <div>
+            <div class="section-name">Preferences</div>
+            <div class="section-desc">Customise default behaviour of the creator</div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Default Platform</div>
+              <div class="setting-desc">Pre-selected platform when you open the creator</div>
+            </div>
+            <div class="setting-control">
+              <select id="pref_default_platform" class="setting-select">
+                <option value="shopify"       {% if settings.preferences.default_platform == 'shopify' %}selected{% endif %}>🛍️ Shopify</option>
+                <option value="wix_ecommerce" {% if settings.preferences.default_platform == 'wix_ecommerce' %}selected{% endif %}>🏪 Wix eCommerce</option>
+                <option value="wix"           {% if settings.preferences.default_platform == 'wix' %}selected{% endif %}>🌐 Wix</option>
+                <option value="webflow"       {% if settings.preferences.default_platform == 'webflow' %}selected{% endif %}>⚡ Webflow</option>
+                <option value="framer"        {% if settings.preferences.default_platform == 'framer' %}selected{% endif %}>🎨 Framer / HTML</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Auto-validate credentials</div>
+              <div class="setting-desc">Test your API connection before building (recommended)</div>
+            </div>
+            <div class="setting-control">
+              <label class="toggle">
+                <input type="checkbox" id="pref_auto_validate"
+                  {% if settings.preferences.auto_validate %}checked{% endif %} />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-divider"></div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Default Business Name</div>
+              <div class="setting-desc">Pre-fills the description field (useful if you always build for the same brand)</div>
+            </div>
+            <div class="setting-control wide">
+              <input type="text" id="pref_default_business_name" class="key-input"
+                value="{{ settings.preferences.default_business_name }}"
+                placeholder="e.g. Acme Corp" autocomplete="off" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════
+           Danger Zone
+      ════════════════════════════ -->
+      <section class="settings-section" id="danger">
+        <div class="section-label">
+          <span class="section-icon">🗑️</span>
+          <div>
+            <div class="section-name">Clear Data</div>
+            <div class="section-desc">Remove stored keys and reset preferences</div>
+          </div>
+        </div>
+
+        <div class="settings-card danger-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Clear all API keys</div>
+              <div class="setting-desc">Removes all stored tokens and credentials from settings.json</div>
+            </div>
+            <div class="setting-control">
+              <button class="btn-danger" onclick="clearAllKeys()">Clear all keys</button>
+            </div>
+          </div>
+          <div class="setting-divider"></div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Reset all preferences</div>
+              <div class="setting-desc">Restores all preferences to their default values</div>
+            </div>
+            <div class="setting-control">
+              <button class="btn-danger" onclick="resetPreferences()">Reset preferences</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Save button ── -->
+      <div class="save-bar">
+        <button class="btn btn-primary btn-save" onclick="saveSettings()">
+          💾 Save All Settings
+        </button>
+        <a href="/creator" class="btn btn-secondary">Back to Creator</a>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Creator — Build on Shopify, Webflow, Wix & Framer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}" />
+</head>
+<body>
+  {% with active = 'home' %}{% include 'nav.html' %}{% endwith %}
+
+  <!-- ── Hero ── -->
+  <section class="hero-section">
+    <div class="hero-inner">
+      <div class="hero-badge">✨ AI-Powered Website Builder</div>
+      <h1 class="hero-title">
+        Describe your business.<br />
+        <span class="hero-highlight">We build the website.</span>
+      </h1>
+      <p class="hero-sub">
+        Type what you want. Choose a platform. Your website goes live —
+        on Shopify, Webflow, Wix, or download as a complete HTML package.
+        No templates. No drag-and-drop. Just describe it.
+      </p>
+      <div class="hero-actions">
+        <a href="/creator" class="btn btn-hero-primary">Start Building Free →</a>
+        <a href="#how-it-works" class="btn btn-hero-secondary">See how it works</a>
+      </div>
+      <div class="hero-platforms">
+        <span class="hero-platforms-label">Works with</span>
+        <span class="platform-pill">🛍️ Shopify</span>
+        <span class="platform-pill">⚡ Webflow</span>
+        <span class="platform-pill">🌐 Wix</span>
+        <span class="platform-pill">🎨 Framer</span>
+      </div>
+    </div>
+
+    <!-- Floating preview card -->
+    <div class="hero-card-wrap">
+      <div class="hero-card">
+        <div class="hc-header">
+          <div class="hc-dot red"></div>
+          <div class="hc-dot amber"></div>
+          <div class="hc-dot green"></div>
+          <span class="hc-title">Website Creator</span>
+        </div>
+        <div class="hc-body">
+          <div class="hc-label">Describe your business</div>
+          <div class="hc-input">
+            My coffee shop is called 'Brew &amp; Co'…
+            <span class="hc-cursor"></span>
+          </div>
+          <div class="hc-divider"></div>
+          <div class="hc-label">Choose platform</div>
+          <div class="hc-platforms">
+            <div class="hc-plat selected">🛍️ Shopify</div>
+            <div class="hc-plat">⚡ Webflow</div>
+            <div class="hc-plat">🌐 Wix</div>
+          </div>
+          <div class="hc-btn">✨ Build Website</div>
+          <div class="hc-progress">
+            <div class="hc-progress-bar"></div>
+          </div>
+          <div class="hc-result">
+            <span class="hc-check">✓</span> brew-co.myshopify.com — 3 pages, 12 products created
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Stats bar ── -->
+  <div class="stats-bar">
+    <div class="stat-item"><span class="stat-num">5</span><span class="stat-label">Platforms</span></div>
+    <div class="stat-divider"></div>
+    <div class="stat-item"><span class="stat-num">AI</span><span class="stat-label">Powered Copy</span></div>
+    <div class="stat-divider"></div>
+    <div class="stat-item"><span class="stat-num">4</span><span class="stat-label">Pages Generated</span></div>
+    <div class="stat-divider"></div>
+    <div class="stat-item"><span class="stat-num">0</span><span class="stat-label">Coding Required</span></div>
+  </div>
+
+  <!-- ── How it works ── -->
+  <section class="section-pad" id="how-it-works">
+    <div class="section-inner">
+      <div class="section-eyebrow">How it works</div>
+      <h2 class="section-title">From description to live site in minutes</h2>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num-big">01</div>
+          <div class="step-icon">✍️</div>
+          <h3>Describe your business</h3>
+          <p>Tell us your business name, what you do, who you serve, and the vibe you want. The more detail, the better the output.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num-big">02</div>
+          <div class="step-icon">🤖</div>
+          <h3>AI writes your content</h3>
+          <p>Claude AI generates headlines, page copy, service descriptions, product listings, and SEO metadata — all tailored to your business.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num-big">03</div>
+          <div class="step-icon">🚀</div>
+          <h3>Platform API builds it</h3>
+          <p>We call your chosen platform's API directly — creating pages, collections, products, and CMS content on your actual account.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num-big">04</div>
+          <div class="step-icon">🌐</div>
+          <h3>Your site is live</h3>
+          <p>Get a direct link to your live site, or download a complete HTML package ready to host anywhere — in under a minute.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Platforms ── -->
+  <section class="section-pad alt-section" id="platforms">
+    <div class="section-inner">
+      <div class="section-eyebrow">Supported Platforms</div>
+      <h2 class="section-title">Choose where your site lives</h2>
+      <div class="platforms-grid">
+
+        <div class="platform-feature-card">
+          <div class="pfc-icon">🛍️</div>
+          <div class="pfc-badge live">Goes live</div>
+          <h3>Shopify</h3>
+          <p>Creates pages, products, collections, and navigation on your existing Shopify store via the Admin API.</p>
+          <ul class="pfc-list">
+            <li>About, Contact &amp; FAQ pages</li>
+            <li>Product catalogue with descriptions</li>
+            <li>Collections and navigation</li>
+          </ul>
+          <div class="pfc-needs">Needs: Store domain + Admin API token</div>
+        </div>
+
+        <div class="platform-feature-card">
+          <div class="pfc-icon">⚡</div>
+          <div class="pfc-badge live">Goes live</div>
+          <h3>Webflow</h3>
+          <p>Creates pages and CMS collections (Services, Testimonials) on your Webflow project via the v2 API.</p>
+          <ul class="pfc-list">
+            <li>About, Services &amp; Contact pages</li>
+            <li>CMS collections ready to populate</li>
+            <li>Auto-published to your domain</li>
+          </ul>
+          <div class="pfc-needs">Needs: API token + existing Webflow site</div>
+        </div>
+
+        <div class="platform-feature-card">
+          <div class="pfc-icon">🌐</div>
+          <div class="pfc-badge live">Goes live</div>
+          <h3>Wix</h3>
+          <p>Sets site name, description, and creates pages on your Wix account via the REST API.</p>
+          <ul class="pfc-list">
+            <li>Site identity &amp; business info</li>
+            <li>About, Services &amp; Contact pages</li>
+            <li>Wix eCommerce product catalogue</li>
+          </ul>
+          <div class="pfc-needs">Needs: Wix API key + site ID</div>
+        </div>
+
+        <div class="platform-feature-card">
+          <div class="pfc-icon">🎨</div>
+          <div class="pfc-badge download">Download ZIP</div>
+          <h3>Framer / HTML</h3>
+          <p>Generates a complete 4-page website as a downloadable ZIP — no account needed, host it anywhere.</p>
+          <ul class="pfc-list">
+            <li>4 fully responsive HTML pages</li>
+            <li>Custom colours &amp; typography</li>
+            <li>Deploy to Netlify, Vercel, or any host</li>
+          </ul>
+          <div class="pfc-needs">Needs: Nothing — always works</div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── AI Content ── -->
+  <section class="section-pad">
+    <div class="section-inner two-col">
+      <div class="two-col-text">
+        <div class="section-eyebrow">Claude AI Integration</div>
+        <h2 class="section-title left">Real copy, not placeholder text</h2>
+        <p class="two-col-body">
+          When you add your Anthropic API key, every page is written by Claude claude-opus-4-5 — not generic templates.
+          It reads your description and generates headlines, about sections, service cards, product descriptions,
+          and meta tags that actually reflect your business.
+        </p>
+        <ul class="feature-list">
+          <li><span class="fl-icon">✓</span> Hero headlines and subheadlines</li>
+          <li><span class="fl-icon">✓</span> About page with brand story</li>
+          <li><span class="fl-icon">✓</span> Service or product descriptions</li>
+          <li><span class="fl-icon">✓</span> SEO meta titles and descriptions</li>
+          <li><span class="fl-icon">✓</span> Smart colour and font suggestions</li>
+        </ul>
+        <a href="/settings" class="btn btn-hero-primary" style="margin-top:24px;display:inline-flex">Add your API key →</a>
+      </div>
+      <div class="two-col-visual">
+        <div class="ai-card">
+          <div class="ai-card-header">
+            <span class="ai-dot"></span> Claude claude-opus-4-5
+          </div>
+          <div class="ai-card-body">
+            <div class="ai-line short"></div>
+            <div class="ai-line"></div>
+            <div class="ai-line medium"></div>
+            <div class="ai-spacer"></div>
+            <div class="ai-line short"></div>
+            <div class="ai-line medium"></div>
+            <div class="ai-line"></div>
+            <div class="ai-line short"></div>
+          </div>
+          <div class="ai-card-footer">
+            <span class="ai-badge">✨ Generating copy…</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CTA ── -->
+  <section class="cta-section">
+    <div class="section-inner" style="text-align:center">
+      <h2 class="cta-title">Ready to build your website?</h2>
+      <p class="cta-sub">Describe your business and have a website created in under a minute.</p>
+      <a href="/creator" class="btn btn-hero-primary btn-cta">Start Building Free →</a>
+      <div class="cta-note">No account required for HTML export · API keys optional</div>
+    </div>
+  </section>
+
+  <!-- ── Footer ── -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="nav-logo-icon">🌐</span>
+        <span class="footer-brand-name">Website Creator</span>
+      </div>
+      <div class="footer-links">
+        <a href="/">Home</a>
+        <a href="/creator">Creator</a>
+        <a href="/settings">Settings</a>
+      </div>
+      <div class="footer-note">Built with Flask &amp; Claude AI</div>
+    </div>
+  </footer>
+
+</body>
+</html>
