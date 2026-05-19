@@ -10,17 +10,18 @@ import re
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 
 
-def generate_site_content(description: str, platform: str) -> dict:
+def generate_site_content(description: str, platform: str, style: dict = None, website_type: str = "") -> dict:
     """
     Given a plain-English business description, return a structured dict of
     website content (pages, copy, branding, products if needed).
+    style: optional dict with mood, primary_color, accent_color, heading_font, body_font.
     """
     if ANTHROPIC_API_KEY:
-        return _generate_with_claude(description, platform)
-    return _generate_with_templates(description, platform)
+        return _generate_with_claude(description, platform, style, website_type)
+    return _generate_with_templates(description, platform, style)
 
 
-def _generate_with_claude(description: str, platform: str) -> dict:
+def _generate_with_claude(description: str, platform: str, style: dict = None, website_type: str = "") -> dict:
     """Call Claude API to generate rich, tailored website content."""
     try:
         import anthropic
@@ -29,6 +30,22 @@ def _generate_with_claude(description: str, platform: str) -> dict:
 
         is_ecom = platform in ("shopify", "wix_ecommerce")
 
+        style_instruction = ""
+        if style:
+            mood = style.get("mood_name") or style.get("mood", "")
+            primary = style.get("primary_color", "")
+            accent = style.get("accent_color", "")
+            heading_font = style.get("heading_font", "")
+            body_font = style.get("body_font", "")
+            parts = []
+            if mood: parts.append(f"Style mood: {mood}")
+            if primary: parts.append(f"Primary colour: {primary}")
+            if accent: parts.append(f"Accent colour: {accent}")
+            if heading_font: parts.append(f"Heading font: {heading_font}")
+            if body_font: parts.append(f"Body font: {body_font}")
+            if parts:
+                style_instruction = "\nUser's design preferences (use these colours and fonts in the output):\n" + "\n".join(f"- {p}" for p in parts)
+
         prompt = f"""You are a professional web copywriter and brand strategist.
 A user wants to create a website. Here is their description:
 
@@ -36,6 +53,7 @@ A user wants to create a website. Here is their description:
 
 Platform: {platform}
 Is ecommerce: {is_ecom}
+Website type: {website_type or 'general'}{style_instruction}
 
 Generate complete, professional website content as a JSON object with this exact structure:
 
@@ -108,10 +126,10 @@ Rules:
 
     except Exception as e:
         print(f"[Claude API error] {e} — falling back to templates")
-        return _generate_with_templates(description, platform)
+        return _generate_with_templates(description, platform, style)
 
 
-def _generate_with_templates(description: str, platform: str) -> dict:
+def _generate_with_templates(description: str, platform: str, style: dict = None) -> dict:
     """Smart template fallback — parses key words from the description."""
     desc_lower = description.lower()
 
@@ -127,13 +145,24 @@ def _generate_with_templates(description: str, platform: str) -> dict:
     products = _products_for_type(btype) if is_ecom else []
     collections = _collections_for_type(btype) if is_ecom else []
 
+    # Override colours and fonts with user style preferences
+    primary_color = colors[0]
+    accent_color = colors[1]
+    heading_font = fonts[0]
+    body_font = fonts[1]
+    if style:
+        if style.get("primary_color"): primary_color = style["primary_color"]
+        if style.get("accent_color"):  accent_color  = style["accent_color"]
+        if style.get("heading_font"):  heading_font  = style["heading_font"]
+        if style.get("body_font"):     body_font     = style["body_font"]
+
     return {
         "business_name": name,
         "tagline": tagline,
-        "primary_color": colors[0],
-        "accent_color": colors[1],
-        "heading_font": fonts[0],
-        "body_font": fonts[1],
+        "primary_color": primary_color,
+        "accent_color": accent_color,
+        "heading_font": heading_font,
+        "body_font": body_font,
         "pages": {
             "home": {
                 "hero_headline": f"Welcome to {name}",

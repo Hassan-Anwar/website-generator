@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Website Creator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+</head>
+<body>
+  {% with active = 'dashboard' %}{% include 'nav.html' %}{% endwith %}
+
+  <div class="dash-layout">
+
+    <div class="dash-header">
+      <div>
+        <h1>Dashboard</h1>
+        <p>All the websites you've built — click any row to revisit.</p>
+      </div>
+      <a href="/creator" class="btn btn-primary">+ Build a New Site</a>
+    </div>
+
+    {% if builds %}
+    <div class="dash-stats">
+      <div class="stat-card">
+        <div class="stat-num">{{ builds|length }}</div>
+        <div class="stat-label">Total builds</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">{{ builds|selectattr('success')|list|length }}</div>
+        <div class="stat-label">Successful</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">{{ builds|map(attribute='platform')|unique|list|length }}</div>
+        <div class="stat-label">Platforms used</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">{{ builds[0].date[:10] if builds else '—' }}</div>
+        <div class="stat-label">Last build</div>
+      </div>
+    </div>
+
+    <div class="builds-table-wrap">
+      <table class="builds-table">
+        <thead>
+          <tr>
+            <th>Business</th>
+            <th>Platform</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>URL</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="buildsBody">
+          {% for b in builds %}
+          <tr data-id="{{ b.id }}">
+            <td class="build-name">{{ b.business_name }}</td>
+            <td>
+              <span class="platform-badge plat-{{ b.platform }}">
+                {{ {'shopify': '🛍️ Shopify', 'wix': '🌐 Wix', 'wix_ecommerce': '🏪 Wix eCom', 'webflow': '⚡ Webflow', 'framer': '🎨 HTML'}.get(b.platform, b.platform) }}
+              </span>
+            </td>
+            <td class="build-type">{{ b.website_type or '—' }}</td>
+            <td>
+              {% if b.success %}
+                <span class="status-badge status-ok">✓ Live</span>
+              {% else %}
+                <span class="status-badge status-fail">✗ Failed</span>
+              {% endif %}
+            </td>
+            <td class="build-date">{{ b.date[:16].replace('T', ' ') }}</td>
+            <td class="build-url">
+              {% if b.url %}
+                <a href="{{ b.url }}" target="_blank" class="url-chip">Open →</a>
+              {% else %}
+                <span class="build-type">—</span>
+              {% endif %}
+            </td>
+            <td>
+              <button class="btn-del" onclick="deleteBuild('{{ b.id }}')" title="Delete record">🗑</button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">📊</div>
+      <h2>No builds yet</h2>
+      <p>Every time you build a site, it'll appear here so you can track and revisit your work.</p>
+      <a href="/creator" class="btn btn-primary" style="margin-top:20px">Build your first site →</a>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

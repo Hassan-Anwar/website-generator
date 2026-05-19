@@ -1,6 +1,8 @@
 import os
 import json
 import base64
+import uuid
+import datetime
 import urllib.request
 import urllib.parse
 import urllib.error
@@ -16,9 +18,11 @@ app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
 import settings_store
 
+BUILDS_FILE = os.path.join(os.path.dirname(__file__), "builds.json")
+PREVIEWS_DIR = os.path.join(os.path.dirname(__file__), "previews")
+
 
 def _api_key(name: str) -> str:
-    """Return key from saved settings, falling back to environment variable."""
     env_map = {
         "google_places": "GOOGLE_PLACES_API_KEY",
         "anthropic": "ANTHROPIC_API_KEY",
@@ -28,6 +32,26 @@ def _api_key(name: str) -> str:
         return saved
     env_var = env_map.get(name, "")
     return os.getenv(env_var, "") if env_var else ""
+
+
+# ── Builds history ─────────────────────────────────────────────────────────────
+
+def _load_builds() -> list:
+    if not os.path.exists(BUILDS_FILE):
+        return []
+    try:
+        with open(BUILDS_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return []
+
+
+def _save_build(record: dict):
+    builds = _load_builds()
+    builds.insert(0, record)
+    builds = builds[:100]  # keep last 100
+    with open(BUILDS_FILE, "w", encoding="utf-8") as f:
+        json.dump(builds, f, indent=2)
 
 
 # ── Pages ──────────────────────────────────────────────────────────────────────
@@ -53,12 +77,17 @@ def settings_page():
     return render_template("settings.html", settings=settings)
 
 
+@app.route("/dashboard")
+def dashboard():
+    builds = _load_builds()
+    return render_template("dashboard.html", builds=builds)
+
+
 # ── Settings API ───────────────────────────────────────────────────────────────
 
 @app.route("/api/settings", methods=["GET"])
 def get_settings():
     s = settings_store.load()
-    # Mask tokens in GET response — return length hint so UI can show "saved"
     masked = json.loads(json.dumps(s))
     for k, v in masked["api_keys"].items():
         if v:
@@ -70,19 +99,14 @@ def get_settings():
 def save_settings():
     data = request.get_json()
     current = settings_store.load()
-
-    # Update api_keys (only overwrite non-empty values, preserve masked "••••" entries)
     if "api_keys" in data:
         for k, v in data["api_keys"].items():
             if v and "•" not in v:
                 current["api_keys"][k] = v.strip()
             elif not v:
                 current["api_keys"][k] = ""
-
-    # Update preferences
     if "preferences" in data:
         current["preferences"].update(data["preferences"])
-
     settings_store.save(current)
     return jsonify({"ok": True, "message": "Settings saved."})
 
@@ -100,7 +124,6 @@ def clear_key():
 
 @app.route("/api/settings/test", methods=["POST"])
 def test_connection():
-    """Quick smoke-test for a saved platform credential."""
     data = request.get_json()
     platform = data.get("platform", "")
 
@@ -226,10 +249,7 @@ def validate_credentials():
     data = request.get_json()
     platform = data.get("platform", "")
     creds = data.get("credentials", {})
-
-    # Fill in any blanks from saved settings
     creds = _fill_from_settings(platform, creds)
-
     try:
         publisher = _get_publisher(platform, creds)
         ok, message = publisher.validate()
@@ -260,6 +280,9 @@ def create_website():
     description = data.get("description", "").strip()
     platform = data.get("platform", "")
     creds = data.get("credentials", {})
+    style = data.get("style", None)
+    logo_data_url = data.get("logo", None)
+    website_type = data.get("website_type", "")
 
     if not description:
         return jsonify({"error": "Please describe your business first."}), 400
@@ -268,14 +291,16 @@ def create_website():
 
     creds = _fill_from_settings(platform, creds)
 
-    # Use Anthropic key from settings if available
     anthropic_key = _api_key("anthropic")
     if anthropic_key:
         os.environ["ANTHROPIC_API_KEY"] = anthropic_key
 
     from ai_content import generate_site_content
-    settings = settings_store.load()
-    content = generate_site_content(description, platform)
+    content = generate_site_content(description, platform, style=style, website_type=website_type)
+
+    # Inject logo into content if provided
+    if logo_data_url:
+        content["logo_data_url"] = logo_data_url
 
     try:
         publisher = _get_publisher(platform, creds)
@@ -283,11 +308,32 @@ def create_website():
     except Exception as e:
         return jsonify({"error": f"Publisher error: {e}"}), 500
 
+    # Store ZIP for preview if HTML export
+    preview_url = None
     if platform == "framer" and "zip_bytes" in result:
+        preview_url = _store_preview(result["zip_bytes"], content.get("business_name", "site"))
         result["zip_b64"] = base64.b64encode(result["zip_bytes"]).decode()
         del result["zip_bytes"]
 
     result["content"] = content
+    if preview_url:
+        result["preview_url"] = preview_url
+
+    # Save build record
+    build_id = str(uuid.uuid4())[:8]
+    _save_build({
+        "id": build_id,
+        "date": datetime.datetime.now().isoformat(),
+        "business_name": content.get("business_name", "Unknown"),
+        "platform": platform,
+        "website_type": website_type,
+        "success": result.get("success", False),
+        "url": result.get("url", ""),
+        "note": result.get("note", ""),
+        "style": style,
+    })
+    result["build_id"] = build_id
+
     return jsonify(result)
 
 
@@ -296,13 +342,17 @@ def download_zip():
     data = request.get_json()
     description = data.get("description", "My Website")
     platform = data.get("platform", "framer")
+    style = data.get("style", None)
+    logo_data_url = data.get("logo", None)
 
     anthropic_key = _api_key("anthropic")
     if anthropic_key:
         os.environ["ANTHROPIC_API_KEY"] = anthropic_key
 
     from ai_content import generate_site_content
-    content = generate_site_content(description, platform)
+    content = generate_site_content(description, platform, style=style)
+    if logo_data_url:
+        content["logo_data_url"] = logo_data_url
 
     from publishers.html_export import HtmlExportPublisher
     result = HtmlExportPublisher().publish(content)
@@ -312,6 +362,34 @@ def download_zip():
     buf.seek(0)
     return send_file(buf, mimetype="application/zip", as_attachment=True,
                      download_name=f"{name}-website.zip")
+
+
+# ── Preview ────────────────────────────────────────────────────────────────────
+
+@app.route("/preview/<build_id>")
+def preview_site(build_id):
+    """Serve a previously generated HTML site for browser preview."""
+    preview_path = os.path.join(PREVIEWS_DIR, build_id, "index.html")
+    if not os.path.exists(preview_path):
+        return "Preview not found or expired.", 404
+    with open(preview_path, encoding="utf-8") as f:
+        return f.read(), 200, {"Content-Type": "text/html; charset=utf-8"}
+
+
+# ── Builds API ─────────────────────────────────────────────────────────────────
+
+@app.route("/api/builds", methods=["GET"])
+def get_builds():
+    return jsonify(_load_builds())
+
+
+@app.route("/api/builds/<build_id>", methods=["DELETE"])
+def delete_build(build_id):
+    builds = _load_builds()
+    builds = [b for b in builds if b.get("id") != build_id]
+    with open(BUILDS_FILE, "w", encoding="utf-8") as f:
+        json.dump(builds, f, indent=2)
+    return jsonify({"ok": True})
 
 
 # ── Legacy setup guide ─────────────────────────────────────────────────────────
@@ -348,7 +426,6 @@ def _fetch(url: str) -> dict:
 
 
 def _fill_from_settings(platform: str, creds: dict) -> dict:
-    """Fill any missing credentials from saved settings."""
     creds = dict(creds)
     s = settings_store.load()["api_keys"]
     if platform == "shopify":
@@ -376,6 +453,21 @@ def _get_publisher(platform: str, creds: dict):
         from publishers.html_export import HtmlExportPublisher
         return HtmlExportPublisher()
     raise ValueError(f"Unknown platform: {platform}")
+
+
+def _store_preview(zip_bytes: bytes, business_name: str) -> str:
+    """Extract ZIP to a temp preview dir and return the preview URL."""
+    import zipfile
+    build_id = str(uuid.uuid4())[:8]
+    preview_dir = os.path.join(PREVIEWS_DIR, build_id)
+    os.makedirs(preview_dir, exist_ok=True)
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+            zf.extractall(preview_dir)
+        return f"/preview/{build_id}"
+    except Exception:
+        return None
 
 
 if __name__ == "__main__":
