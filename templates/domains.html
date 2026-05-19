@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Domain Search — Website Creator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/domains.css') }}" />
+</head>
+<body>
+  {% with active = 'domains' %}{% include 'nav.html' %}{% endwith %}
+
+  <div class="domains-layout">
+
+    <div class="domains-hero">
+      <h1>Find Your Domain</h1>
+      <p>Search domain availability and register on the registrar of your choice.</p>
+      <div class="domain-search-bar">
+        <input type="text" id="domainInput" class="domain-input"
+          placeholder="yourBusinessName or yourdomain.com"
+          autocomplete="off" />
+        <button class="btn btn-primary btn-domain-search" id="searchBtn" onclick="searchDomains()">
+          Search
+        </button>
+      </div>
+      <div class="domain-tips">
+        <span>Try:</span>
+        <button class="chip" onclick="setSearch('brewandco')">brewandco</button>
+        <button class="chip" onclick="setSearch('lumiere-salon')">lumiere-salon</button>
+        <button class="chip" onclick="setSearch('apexfitness')">apexfitness</button>
+      </div>
+    </div>
+
+    <div id="resultsSection" style="display:none">
+      <div class="domain-results-header">
+        <div id="resultsTitle" class="results-title"></div>
+        <div class="results-legend">
+          <span class="avail-dot avail"></span> Available
+          <span class="avail-dot taken"></span> Taken
+          <span class="avail-dot unknown"></span> Unknown
+        </div>
+      </div>
+      <div id="domainResults" class="domain-results"></div>
+    </div>
+
+    <div id="loadingSection" style="display:none" class="domain-loading">
+      <div class="spinner" style="width:28px;height:28px;border-width:3px"></div>
+      <span>Checking availability…</span>
+    </div>
+
+    <div id="errorSection" style="display:none" class="domain-error"></div>
+
+    <!-- Info cards -->
+    <div id="infoCards" class="info-cards">
+      <div class="info-card">
+        <div class="info-icon">💡</div>
+        <div class="info-title">Choosing a domain</div>
+        <div class="info-body">Keep it short, memorable, and easy to spell. Avoid hyphens where possible. A .com is still the most recognised, but .io, .co and .app are popular for modern brands.</div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">💰</div>
+        <div class="info-title">Best value registrars</div>
+        <div class="info-body"><strong>Cloudflare</strong> charges at cost with no markup — best value. <strong>Porkbun</strong> and <strong>Namecheap</strong> have good first-year prices. Watch for renewal rates — they're often higher.</div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">🔒</div>
+        <div class="info-title">After you register</div>
+        <div class="info-body">Point your domain's nameservers or A record to your hosting provider. If you built an HTML site with us, Netlify and GitHub Pages both support custom domains for free.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="{{ url_for('static', filename='js/domains.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+.notif-layout {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+}
+.notif-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 28px;
+}
+.notif-header h1 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+.notif-header p  { font-size: 14px; color: var(--text-muted); }
+
+.notif-list { display: flex; flex-direction: column; gap: 2px; }
+.notif-item {
+  display: flex; align-items: flex-start; gap: 14px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 16px 18px;
+  transition: opacity 0.3s;
+}
+.notif-item + .notif-item { border-top: none; border-radius: 0; }
+.notif-item:first-child { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.notif-item:last-child  { border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+.notif-item:only-child  { border-radius: var(--radius-sm); }
+
+.notif-build_success { border-left: 3px solid var(--success); }
+.notif-build_error   { border-left: 3px solid var(--danger); }
+.notif-build_warning { border-left: 3px solid var(--warning); }
+.notif-oauth_success { border-left: 3px solid var(--accent); }
+.notif-oauth_error   { border-left: 3px solid var(--danger); }
+
+.notif-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+.notif-body { flex: 1; min-width: 0; }
+.notif-title { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.notif-msg   { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+.notif-date  { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
+
+.notif-action {
+  font-size: 12px; font-weight: 600; color: var(--accent-hover);
+  text-decoration: none; white-space: nowrap; align-self: center;
+  flex-shrink: 0;
+}
+.notif-action:hover { text-decoration: underline; }
+
+.notif-del {
+  background: transparent; border: none; cursor: pointer; color: var(--text-muted);
+  font-size: 13px; flex-shrink: 0; opacity: 0.4; transition: opacity 0.2s;
+  padding: 2px 4px; align-self: flex-start;
+}
+.notif-del:hover { opacity: 1; }
+
+.notif-empty {
+  text-align: center; padding: 80px 32px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.notif-empty h2 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.notif-empty p  { color: var(--text-muted); font-size: 14px; }
+
+@media (max-width: 600px) {
+  .notif-layout { padding: 24px 16px 60px; }
+}

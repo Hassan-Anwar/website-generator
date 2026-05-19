@@ -6,8 +6,17 @@
   <div class="nav-links">
     <a href="/" class="nav-link {% if active == 'home' %}active{% endif %}">Home</a>
     <a href="/creator" class="nav-link {% if active == 'creator' %}active{% endif %}">Creator</a>
+    <a href="/domains" class="nav-link {% if active == 'domains' %}active{% endif %}">🔍 Domains</a>
     <a href="/dashboard" class="nav-link {% if active == 'dashboard' %}active{% endif %}">📊 Dashboard</a>
     <a href="/settings" class="nav-link {% if active == 'settings' %}active{% endif %}">⚙️ Settings</a>
   </div>
-  <a href="/creator" class="btn btn-nav">Start Building →</a>
+  <div style="display:flex;align-items:center;gap:10px">
+    <a href="/notifications" class="nav-bell" title="Notifications">
+      🔔
+      {% if unread and unread > 0 %}
+      <span class="nav-badge">{{ unread }}</span>
+      {% endif %}
+    </a>
+    <a href="/creator" class="btn btn-nav">Start Building →</a>
+  </div>
 </nav>

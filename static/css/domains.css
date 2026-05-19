@@ -1,0 +1,113 @@
+.domains-layout {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+}
+
+/* ── Hero / search ── */
+.domains-hero {
+  text-align: center;
+  padding: 48px 24px 40px;
+}
+.domains-hero h1 { font-size: 32px; font-weight: 700; margin-bottom: 10px; }
+.domains-hero p  { font-size: 16px; color: var(--text-muted); margin-bottom: 28px; }
+
+.domain-search-bar {
+  display: flex; gap: 0; max-width: 560px; margin: 0 auto 16px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+  transition: border-color 0.2s;
+}
+.domain-search-bar:focus-within { border-color: var(--accent); }
+.domain-input {
+  flex: 1; background: transparent; border: none; padding: 14px 18px;
+  color: var(--text); font-size: 15px; font-family: var(--font); outline: none;
+}
+.domain-input::placeholder { color: var(--text-muted); }
+.btn-domain-search {
+  border-radius: 0; padding: 14px 28px; font-size: 14px; border: none;
+  border-left: 1px solid var(--border);
+}
+
+.domain-tips {
+  display: flex; align-items: center; gap: 8px; justify-content: center;
+  flex-wrap: wrap; font-size: 13px; color: var(--text-muted);
+}
+
+/* ── Results ── */
+.domain-results-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
+}
+.results-title { font-size: 14px; color: var(--text-muted); }
+.results-legend { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--text-muted); }
+.avail-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px;
+}
+.avail-dot.avail   { background: var(--success); }
+.avail-dot.taken   { background: var(--danger); }
+.avail-dot.unknown { background: var(--text-muted); }
+
+.domain-results { display: flex; flex-direction: column; gap: 10px; }
+
+.domain-row {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 16px 20px;
+  transition: border-color 0.2s;
+}
+.domain-row.avail   { border-left: 3px solid var(--success); }
+.domain-row.taken   { border-left: 3px solid var(--danger); opacity: 0.7; }
+.domain-row.unknown { border-left: 3px solid var(--border); }
+.domain-row.avail:hover { border-color: var(--success); }
+
+.domain-name {
+  font-size: 17px; font-weight: 700; flex: 1; min-width: 0;
+  word-break: break-all;
+}
+.domain-status {
+  font-size: 12px; font-weight: 600; padding: 3px 10px;
+  border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+}
+.domain-status.avail   { background: rgba(16,185,129,0.12); color: var(--success); }
+.domain-status.taken   { background: rgba(239,68,68,0.1);  color: #fca5a5; }
+.domain-status.unknown { background: rgba(255,255,255,0.05); color: var(--text-muted); }
+
+.domain-buy-links { display: flex; gap: 8px; flex-wrap: wrap; }
+.buy-link {
+  font-size: 11px; font-weight: 600; padding: 5px 12px;
+  background: var(--accent-light); color: var(--accent-hover);
+  border: 1px solid rgba(99,102,241,0.3); border-radius: 20px;
+  text-decoration: none; transition: background 0.2s; white-space: nowrap;
+}
+.buy-link:hover { background: rgba(99,102,241,0.2); }
+
+/* ── Loading / error ── */
+.domain-loading {
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px; padding: 48px; color: var(--text-muted); font-size: 14px;
+}
+.domain-error {
+  text-align: center; padding: 32px; color: #fca5a5;
+  background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2);
+  border-radius: var(--radius-sm); font-size: 14px;
+}
+
+/* ── Info cards ── */
+.info-cards {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px; margin-top: 48px;
+}
+.info-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 22px 24px;
+}
+.info-icon  { font-size: 24px; margin-bottom: 10px; }
+.info-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+.info-body  { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+@media (max-width: 600px) {
+  .domains-layout { padding: 24px 16px 60px; }
+  .domains-hero h1 { font-size: 24px; }
+  .domain-row { gap: 10px; }
+}

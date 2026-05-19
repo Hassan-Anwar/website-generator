@@ -21,6 +21,7 @@
       <div class="sidebar-title">Settings</div>
       <nav class="sidebar-nav">
         <a href="#ai" class="sidebar-link active" onclick="scrollTo('ai')">🤖 AI &amp; Content</a>
+        <a href="#oauth" class="sidebar-link" onclick="scrollTo('oauth')">🔐 OAuth Login</a>
         <a href="#platforms" class="sidebar-link" onclick="scrollTo('platforms')">🔌 Platform Keys</a>
         <a href="#preferences" class="sidebar-link" onclick="scrollTo('preferences')">⚙️ Preferences</a>
         <a href="#danger" class="sidebar-link danger-link" onclick="scrollTo('danger')">🗑️ Clear Data</a>
@@ -117,6 +118,91 @@
                 <button class="btn-clear" onclick="clearKey('google_places', 'key_google_places')">Clear</button>
               </div>
               <div id="test_google_places" class="test-result"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════
+           OAuth App Credentials
+      ════════════════════════════ -->
+      <section class="settings-section" id="oauth">
+        <div class="section-label">
+          <span class="section-icon">🔐</span>
+          <div>
+            <div class="section-name">OAuth Login</div>
+            <div class="section-desc">Lets you click "Login with Shopify / Webflow" in the Creator instead of pasting API tokens</div>
+          </div>
+        </div>
+
+        <!-- Shopify OAuth -->
+        <div class="settings-card">
+          <div class="platform-card-header">
+            <span class="platform-card-icon">🛍️</span>
+            <div>
+              <div class="platform-card-name">Shopify OAuth App</div>
+              <div class="platform-card-desc">Register a custom app in your <a href="https://partners.shopify.com" target="_blank">Shopify Partner</a> account and add <code style="font-size:11px;background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:3px">http://localhost:5000/oauth/callback/shopify</code> as the redirect URL.</div>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Client ID</div>
+              <div class="setting-desc">From your Shopify Partner app → API credentials</div>
+            </div>
+            <div class="setting-control wide">
+              <input type="text" id="oauth_shopify_client_id" class="key-input"
+                value="{{ settings.oauth.shopify_client_id }}"
+                placeholder="Shopify Client ID" autocomplete="off" />
+            </div>
+          </div>
+          <div class="setting-divider"></div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Client Secret</div>
+              <div class="setting-desc">Keep this private — never share it</div>
+            </div>
+            <div class="setting-control wide">
+              <div class="key-input-wrap">
+                <input type="password" id="oauth_shopify_client_secret" class="key-input"
+                  value="{{ settings.oauth.shopify_client_secret }}"
+                  placeholder="Shopify Client Secret" autocomplete="off" />
+                <button class="toggle-vis" onclick="toggleVis('oauth_shopify_client_secret')" title="Show/hide">👁</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Webflow OAuth -->
+        <div class="settings-card" style="margin-top:16px">
+          <div class="platform-card-header">
+            <span class="platform-card-icon">⚡</span>
+            <div>
+              <div class="platform-card-name">Webflow OAuth App</div>
+              <div class="platform-card-desc">Register an app at <a href="https://developers.webflow.com" target="_blank">developers.webflow.com</a> and add <code style="font-size:11px;background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:3px">http://localhost:5000/oauth/callback/webflow</code> as the redirect URI.</div>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Client ID</div>
+            </div>
+            <div class="setting-control wide">
+              <input type="text" id="oauth_webflow_client_id" class="key-input"
+                value="{{ settings.oauth.webflow_client_id }}"
+                placeholder="Webflow Client ID" autocomplete="off" />
+            </div>
+          </div>
+          <div class="setting-divider"></div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Client Secret</div>
+            </div>
+            <div class="setting-control wide">
+              <div class="key-input-wrap">
+                <input type="password" id="oauth_webflow_client_secret" class="key-input"
+                  value="{{ settings.oauth.webflow_client_secret }}"
+                  placeholder="Webflow Client Secret" autocomplete="off" />
+                <button class="toggle-vis" onclick="toggleVis('oauth_webflow_client_secret')" title="Show/hide">👁</button>
+              </div>
             </div>
           </div>
         </div>

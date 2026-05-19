@@ -674,7 +674,30 @@ function renderCredForm() {
   $('#validateBtn').textContent = '✅ Validate & Build Website';
 
   if (state.platform === 'shopify') {
+    // Check for existing OAuth token
+    fetch('/api/oauth/status').then(r => r.json()).then(status => {
+      const shopify = status.shopify;
+      if (shopify.connected) {
+        document.getElementById('oauthShopifyStatus').innerHTML =
+          `<div class="oauth-connected">✓ Connected as <strong>${shopify.shop}</strong>
+           <button class="btn-clear" onclick="disconnectOAuth('shopify')" style="margin-left:10px">Disconnect</button></div>`;
+        document.getElementById('validateBtn').textContent = '✅ Build Website';
+      }
+    }).catch(() => {});
+
     container.innerHTML = `
+      <div id="oauthShopifyStatus"></div>
+      <div class="oauth-divider"><span>Login with OAuth (recommended)</span></div>
+      <div class="oauth-login-row">
+        <div class="field-row" style="flex:1">
+          <label>Your store domain</label>
+          <input type="text" id="oauth_shop_input" placeholder="your-store.myshopify.com" autocomplete="off" />
+        </div>
+        <button class="btn-oauth shopify" onclick="loginWithShopify()">
+          🛍️ Login with Shopify
+        </button>
+      </div>
+      <div class="oauth-divider"><span>Or enter token manually</span></div>
       <div class="cred-group">
         <div class="field-row">
           <label>Store Domain</label>
@@ -686,17 +709,30 @@ function renderCredForm() {
         </div>
       </div>
       <div class="cred-help" style="margin-top:16px">
-        <strong>How to get your Shopify Admin API token:</strong>
-        <ol>
-          <li>In Shopify Admin → <strong>Settings → Apps and sales channels</strong></li>
-          <li>Click <strong>Develop apps</strong> → <strong>Create an app</strong></li>
-          <li>Under <strong>Configuration</strong> enable: <code>write_pages</code>, <code>write_products</code>, <code>write_content</code></li>
-          <li>Install the app and copy the <strong>Admin API access token</strong></li>
-        </ol>
-        <a href="https://help.shopify.com/en/manual/apps/app-types/custom-apps" target="_blank">Full guide →</a>
+        <strong>OAuth login</strong> requires a Shopify Partner app — <a href="/settings#oauth" target="_blank">configure in Settings →</a><br><br>
+        <strong>Manual token:</strong> Shopify Admin → Settings → Apps → Develop apps → Create app → enable <code>write_pages, write_products, write_content</code> → Install → copy token.
+        <a href="https://help.shopify.com/en/manual/apps/app-types/custom-apps" target="_blank" style="display:inline-block;margin-top:6px">Full guide →</a>
       </div>`;
   } else if (state.platform === 'webflow') {
+    fetch('/api/oauth/status').then(r => r.json()).then(status => {
+      const wf = status.webflow;
+      if (wf.connected) {
+        document.getElementById('oauthWebflowStatus').innerHTML =
+          `<div class="oauth-connected">✓ Webflow account connected
+           <button class="btn-clear" onclick="disconnectOAuth('webflow')" style="margin-left:10px">Disconnect</button></div>`;
+        document.getElementById('validateBtn').textContent = '✅ Build Website';
+      }
+    }).catch(() => {});
+
     container.innerHTML = `
+      <div id="oauthWebflowStatus"></div>
+      <div class="oauth-login-row" style="margin-bottom:16px">
+        <button class="btn-oauth webflow" onclick="loginWithWebflow()">
+          ⚡ Login with Webflow
+        </button>
+        <span style="font-size:12px;color:var(--text-muted)">Requires OAuth app in <a href="/settings#oauth" target="_blank">Settings</a></span>
+      </div>
+      <div class="oauth-divider"><span>Or enter token manually</span></div>
       <div class="cred-group">
         <div class="field-row">
           <label>API Token</label>
@@ -713,13 +749,8 @@ function renderCredForm() {
         </button>
       </div>
       <div class="cred-help" style="margin-top:16px">
-        <strong>How to get your Webflow API token:</strong>
-        <ol>
-          <li>Go to <strong>webflow.com</strong> → avatar → <strong>Account Settings</strong></li>
-          <li>Click <strong>Integrations</strong> → <strong>API Access</strong></li>
-          <li>Click <strong>Generate API token</strong> and copy it</li>
-        </ol>
-        <a href="https://developers.webflow.com/reference/getting-started-with-v2" target="_blank">Webflow API docs →</a>
+        <strong>Manual token:</strong> webflow.com → avatar → Account Settings → Integrations → API Access → Generate token.
+        <a href="https://developers.webflow.com/reference/getting-started-with-v2" target="_blank" style="display:inline-block;margin-top:6px">Webflow API docs →</a>
       </div>`;
   } else if (state.platform === 'wix' || state.platform === 'wix_ecommerce') {
     container.innerHTML = `
@@ -1037,6 +1068,57 @@ function escHtml(str) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+/* ── OAuth helpers ───────────────────────────────────────────────────────────── */
+function loginWithShopify() {
+  const shopInput = $('#oauth_shop_input')?.value?.trim() || $('#cred_shop_domain')?.value?.trim();
+  if (!shopInput) {
+    showAlert('step5Alert', 'warning', '⚠️ Enter your store domain first (e.g. my-store.myshopify.com).');
+    return;
+  }
+  window.location.href = `/oauth/init/shopify?shop=${encodeURIComponent(shopInput)}`;
+}
+
+function loginWithWebflow() {
+  window.location.href = '/oauth/init/webflow';
+}
+
+async function disconnectOAuth(platform) {
+  await fetch('/api/oauth/disconnect', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ platform }),
+  });
+  renderCredForm(); // re-render to show disconnected state
+}
+
+/* ── Handle OAuth return ─────────────────────────────────────────────────────── */
+function _checkOAuthReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const ok     = params.get('oauth_success');
+  const fail   = params.get('oauth_error');
+
+  if (ok || fail) {
+    // Clean the URL
+    window.history.replaceState({}, '', '/creator');
+  }
+
+  if (ok === 'shopify' || ok === 'webflow') {
+    // Jump straight to the connect step with the platform pre-selected
+    state.websiteType = state.websiteType || 'other';
+    state.platform    = ok;
+    state.style.mood  = state.style.mood || 'minimal';
+    renderCredForm();
+    showStep(5);
+    showAlert('step5Alert', 'success',
+      `✅ ${ok.charAt(0).toUpperCase() + ok.slice(1)} connected! Click Build to continue.`);
+  }
+
+  if (fail) {
+    showAlert('step5Alert', 'error',
+      `❌ OAuth login for ${fail} failed. Check your Client ID and Secret in Settings.`);
+  }
+}
+
 /* ── Init ─────────────────────────────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
   renderTypeGrid();
@@ -1047,5 +1129,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'Enter') searchPlace();
   });
 
+  _checkOAuthReturn();
   showStep(1);
 });

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications — Website Creator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}" />
+</head>
+<body>
+  {% with active = 'notifications' %}{% include 'nav.html' %}{% endwith %}
+
+  <div class="notif-layout">
+    <div class="notif-header">
+      <div>
+        <h1>Notifications</h1>
+        <p>Build results, connection updates, and alerts.</p>
+      </div>
+      {% if notifications %}
+      <button class="btn btn-secondary" onclick="clearAll()">Clear all</button>
+      {% endif %}
+    </div>
+
+    {% if notifications %}
+    <div class="notif-list" id="notifList">
+      {% for n in notifications %}
+      <div class="notif-item notif-{{ n.type }}" data-id="{{ n.id }}" id="notif-{{ n.id }}">
+        <div class="notif-icon">
+          {% if n.type == 'build_success' %}✅
+          {% elif n.type == 'build_error' %}❌
+          {% elif n.type == 'build_warning' %}⚠️
+          {% elif n.type == 'oauth_success' %}🔗
+          {% elif n.type == 'oauth_error' %}🔒
+          {% else %}🔔{% endif %}
+        </div>
+        <div class="notif-body">
+          <div class="notif-title">{{ n.title }}</div>
+          <div class="notif-msg">{{ n.message }}</div>
+          <div class="notif-date">{{ n.date[:16].replace('T', ' ') }}</div>
+        </div>
+        {% if n.link %}
+        <a href="{{ n.link }}" class="notif-action">View →</a>
+        {% endif %}
+        <button class="notif-del" onclick="deleteNotif('{{ n.id }}')" title="Dismiss">✕</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="notif-empty">
+      <div style="font-size:48px;margin-bottom:16px">🔔</div>
+      <h2>All clear</h2>
+      <p>No notifications yet. Build a site and you'll see results here.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <script>
+    async function deleteNotif(id) {
+      await fetch(`/api/notifications/${id}`, { method: 'DELETE' });
+      const el = document.getElementById(`notif-${id}`);
+      if (el) { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }
+    }
+    async function clearAll() {
+      const items = document.querySelectorAll('.notif-item');
+      for (const item of items) await deleteNotif(item.dataset.id);
+    }
+  </script>
+</body>
+</html>

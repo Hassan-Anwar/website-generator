@@ -18,6 +18,17 @@ DEFAULTS = {
         "wix_api_key": "",
         "wix_site_id": "",
     },
+    "oauth": {
+        "shopify_client_id": "",
+        "shopify_client_secret": "",
+        "webflow_client_id": "",
+        "webflow_client_secret": "",
+    },
+    "oauth_tokens": {
+        "shopify_shop": "",
+        "shopify_token": "",
+        "webflow_token": "",
+    },
     "preferences": {
         "default_platform": "framer",
         "ai_model": "claude-opus-4-5",

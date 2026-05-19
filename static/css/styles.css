@@ -153,6 +153,35 @@ header p { color: var(--text-muted); font-size: 16px; max-width: 480px; margin: 
 }
 .btn-examples:hover { opacity: 0.75; }
 
+/* ── OAuth login buttons ── */
+.oauth-login-row {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px;
+}
+.btn-oauth {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 18px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  border: none; font-family: var(--font); transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-oauth.shopify { background: #96bf48; color: #fff; }
+.btn-oauth.shopify:hover { background: #7da93d; transform: translateY(-1px); }
+.btn-oauth.webflow { background: #4353ff; color: #fff; }
+.btn-oauth.webflow:hover { background: #2d3fd4; transform: translateY(-1px); }
+.oauth-divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 16px 0; color: var(--text-muted); font-size: 12px;
+}
+.oauth-divider::before, .oauth-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+.oauth-connected {
+  display: flex; align-items: center; flex-wrap: wrap;
+  background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25);
+  border-radius: var(--radius-sm); padding: 10px 14px;
+  font-size: 13px; color: #6ee7b7; margin-bottom: 14px;
+}
+
 /* ── Website type cards ── */
 .type-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));

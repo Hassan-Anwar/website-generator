@@ -100,6 +100,12 @@ async function _saveCurrentValues() {
       wix_api_key:    _val('key_wix_api_key'),
       wix_site_id:    _val('key_wix_site_id'),
     },
+    oauth: {
+      shopify_client_id:      _val('oauth_shopify_client_id'),
+      shopify_client_secret:  _val('oauth_shopify_client_secret'),
+      webflow_client_id:      _val('oauth_webflow_client_id'),
+      webflow_client_secret:  _val('oauth_webflow_client_secret'),
+    },
     preferences: {
       default_platform:      _val('pref_default_platform'),
       ai_model:              _val('pref_ai_model'),
